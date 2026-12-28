@@ -81,6 +81,19 @@ describe('textqr encode', () => {
     expect(t.err()).toMatch(/limit/i)
   })
 
+  it('accepts digits up to the digit limit, not the byte limit', async () => {
+    const file = join(dir, 'digits.png')
+    const enc = makeIo()
+    expect(await run(['encode', '9'.repeat(7089), '--ec', 'L', '-o', file], enc.io)).toBe(EXIT_OK)
+    const dec = makeIo()
+    expect(await run(['decode', file], dec.io)).toBe(EXIT_OK)
+    expect(dec.text()).toBe('9'.repeat(7089) + '\n')
+
+    const over = makeIo()
+    expect(await run(['encode', '9'.repeat(7090), '--ec', 'L', '-o', file], over.io)).toBe(EXIT_ERROR)
+    expect(over.err()).toContain('Text is 7090 digits; the limit at level L is 7089.')
+  })
+
   it('rejects a bad error-correction level and an unknown extension', async () => {
     const a = makeIo()
     expect(await run(['encode', 'x', '--ec', 'Z'], a.io)).toBe(EXIT_ERROR)
