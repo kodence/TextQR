@@ -53,7 +53,7 @@ Run `textqr --help` for every option.
 ## Development
 
 ```bash
-npm test           # Vitest: capacity, encode, decode round-trips, history, camera errors, CLI
+npm test           # Vitest: capacity, encode, decode round-trips, history, camera errors, encode panel, CLI
 npm run typecheck  # tsc across app, CLI, and config
 npm run build      # web app to dist/
 npm run build:cli  # CLI to dist-cli/textqr.js

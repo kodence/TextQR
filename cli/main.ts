@@ -143,7 +143,7 @@ async function encodeCommand(args: string[], io: Io): Promise<number> {
   const cap = checkCapacity(text, opts.errorCorrectionLevel)
   if (!cap.ok) {
     throw new Error(
-      `Text is ${cap.bytes} bytes; the limit at level ${opts.errorCorrectionLevel} is ${cap.limit}. Shorten it or use a lower level.`,
+      `Text is ${cap.used} ${cap.unit}; the limit at level ${opts.errorCorrectionLevel} is ${cap.limit}. Shorten it or use a lower level.`,
     )
   }
 

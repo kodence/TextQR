@@ -29,6 +29,7 @@ describe('encode then decode', () => {
   it('multi-line text', () => roundTrip('line one\nline two\r\n\ttabbed'))
   it('maximum length at level L', () => roundTrip('a'.repeat(2953), 'L'))
   it('maximum length at level H', () => roundTrip('z'.repeat(1273), 'H'))
+  it('maximum digits at level L', () => roundTrip('0123456789'.repeat(709).slice(0, 7089), 'L'))
   it('inverted colours', async () => {
     const url = await encodeToPngDataUrl('inverted', { color: { dark: '#ffffff', light: '#000000' } })
     const results = await decodeImage(pngBytes(url))

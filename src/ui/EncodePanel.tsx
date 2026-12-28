@@ -8,6 +8,7 @@ import {
   type EncodeOptions,
   type ErrorCorrectionLevel,
 } from '../core'
+import NumberField from './NumberField'
 
 const EC_LEVELS: { value: ErrorCorrectionLevel; label: string }[] = [
   { value: 'L', label: 'L (7% recovery)' },
@@ -21,10 +22,6 @@ function download(filename: string, href: string) {
   a.href = href
   a.download = filename
   a.click()
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, Number.isFinite(value) ? value : min))
 }
 
 export default function EncodePanel() {
@@ -107,8 +104,9 @@ export default function EncodePanel() {
           autoFocus
         />
         <div className={capacity.ok ? 'capacity' : 'capacity capacity-over'} aria-live="polite">
-          {capacity.chars} chars, {capacity.bytes} / {capacity.limit} bytes
-          {!capacity.ok && `. ${capacity.over} bytes over: shorten the text or lower the error-correction level.`}
+          {capacity.unit === 'bytes' && `${capacity.chars} chars, `}
+          {`${capacity.used} / ${capacity.limit} ${capacity.unit}`}
+          {!capacity.ok && `. ${capacity.over} over: shorten the text or lower the error-correction level.`}
         </div>
 
         <fieldset className="options">
@@ -128,24 +126,11 @@ export default function EncodePanel() {
           </label>
           <label>
             Size (px)
-            <input
-              type="number"
-              min={64}
-              max={2048}
-              step={32}
-              value={opts.width}
-              onChange={(e) => update('width', clamp(Number(e.target.value), 64, 2048))}
-            />
+            <NumberField min={64} max={2048} step={32} value={opts.width} onChange={(v) => update('width', v)} />
           </label>
           <label>
             Margin (modules)
-            <input
-              type="number"
-              min={0}
-              max={16}
-              value={opts.margin}
-              onChange={(e) => update('margin', clamp(Number(e.target.value), 0, 16))}
-            />
+            <NumberField min={0} max={16} value={opts.margin} onChange={(v) => update('margin', v)} />
           </label>
           <label>
             Foreground

@@ -36,7 +36,7 @@ Recommendation: **Vite + React + TypeScript PWA**, with a thin **Node CLI** that
 
 ### Text → QR
 - Text area with live preview (debounced).
-- Character and byte counter with capacity warning. Byte-mode limits: 2953 (L), 2331 (M), 1663 (Q), 1273 (H).
+- Character and byte counter with capacity warning. Byte-mode limits: 2953 (L), 2331 (M), 1663 (Q), 1273 (H). Digits alone fit up to 7089 / 5596 / 3993 / 3057; capitals, digits and `$%*+-./:` up to 4296 / 3391 / 2420 / 1852.
 - Options: error-correction level (L/M/Q/H, default M), size, quiet-zone margin, foreground/background colour.
 - Export: download PNG, download SVG, copy PNG to clipboard.
 - Detects when input looks like a URL, Wi-Fi config, or vCard and shows the type (v1 is display only; v2 could add templates).
