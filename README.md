@@ -2,7 +2,7 @@
 
 Convert text to QR codes and back, entirely on your device. A small web app that installs as an offline PWA, plus a command-line tool that shares the same core.
 
-- **Text to QR**: live preview, error-correction level, size, margin, colours; download PNG or SVG, or copy the PNG to the clipboard.
+- **Text to QR**: live preview, error-correction level, size, margin, colours; download PNG or SVG, or copy the PNG to the clipboard. Optionally put an image or short text in the middle.
 - **QR to text**: drop, choose, or paste an image; or scan live with the camera. Editable result, copy button, and an open-link button for web URLs.
 - **Private by design**: no server, no uploads, no CDN. The QR decoder's WebAssembly binary is bundled and cached for offline use.
 - **CLI**: `textqr encode` and `textqr decode` for scripts and pipelines.
@@ -75,6 +75,7 @@ Key points:
 
 - `src/core` has no browser dependencies, which is what lets the CLI and the Node test suite reuse it.
 - `src/ui/decoder.ts` points zxing-wasm at the locally bundled `.wasm` file. Without it the library fetches from jsDelivr.
+- A center image or text covers modules that error correction then restores. `src/core/center.ts` caps its size by the error-correction level so the code still scans, and uses at least a version 4 code to make room. It is in the web app only.
 - The encoder enforces at least 3 pixels per module. A maximum-size code has 177 modules per side, and decoders fail below about 2 px per module.
 
 ## Privacy

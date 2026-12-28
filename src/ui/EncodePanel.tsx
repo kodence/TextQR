@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   checkCapacity,
   DEFAULT_ENCODE_OPTIONS,
   encodeToCanvas,
   encodeToPngDataUrl,
   encodeToSvg,
+  type CenterContent,
+  type CenterImage,
+  type CenterSize,
   type EncodeOptions,
   type ErrorCorrectionLevel,
 } from '../core'
+import { loadCenterImage } from './centerImage'
 import NumberField from './NumberField'
 
 const EC_LEVELS: { value: ErrorCorrectionLevel; label: string }[] = [
@@ -16,6 +20,13 @@ const EC_LEVELS: { value: ErrorCorrectionLevel; label: string }[] = [
   { value: 'Q', label: 'Q (25% recovery)' },
   { value: 'H', label: 'H (30% recovery)' },
 ]
+
+type CenterKind = 'none' | CenterContent['kind']
+
+/** Strongest level that still holds `text`, or null when none does. */
+function strongestLevel(text: string): ErrorCorrectionLevel | null {
+  return (['H', 'Q', 'M', 'L'] as const).find((level) => checkCapacity(text, level).ok) ?? null
+}
 
 function download(filename: string, href: string) {
   const a = document.createElement('a')
@@ -26,11 +37,27 @@ function download(filename: string, href: string) {
 
 export default function EncodePanel() {
   const [text, setText] = useState('')
-  const [opts, setOpts] = useState<EncodeOptions>(DEFAULT_ENCODE_OPTIONS)
+  const [baseOpts, setOpts] = useState<EncodeOptions>(DEFAULT_ENCODE_OPTIONS)
+  const [centerKind, setCenterKind] = useState<CenterKind>('none')
+  const [centerSize, setCenterSize] = useState<CenterSize>('large')
+  const [centerText, setCenterText] = useState('')
+  const [centerImage, setCenterImage] = useState<CenterImage | null>(null)
+  const [centerError, setCenterError] = useState<string | null>(null)
+  /** Level to go back to when the center is removed. */
+  const levelBeforeCenter = useRef(DEFAULT_ENCODE_OPTIONS.errorCorrectionLevel)
+  const imageRequest = useRef(0)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const canCopyImage = typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function'
+
+  const opts = useMemo<EncodeOptions>(() => {
+    if (centerKind === 'text') return { ...baseOpts, center: { kind: 'text', text: centerText, size: centerSize } }
+    if (centerKind === 'image' && centerImage) {
+      return { ...baseOpts, center: { kind: 'image', image: centerImage, size: centerSize } }
+    }
+    return baseOpts
+  }, [baseOpts, centerKind, centerSize, centerText, centerImage])
 
   const capacity = checkCapacity(text, opts.errorCorrectionLevel)
   const canRender = text.length > 0 && capacity.ok
@@ -57,6 +84,32 @@ export default function EncodePanel() {
 
   const update = <K extends keyof EncodeOptions>(key: K, value: EncodeOptions[K]) =>
     setOpts((o) => ({ ...o, [key]: value }))
+
+  const onCenterKind = (kind: CenterKind) => {
+    if (centerKind === 'none' && kind !== 'none') {
+      // The center hides part of the code, so start from the strongest error correction.
+      levelBeforeCenter.current = baseOpts.errorCorrectionLevel
+      update('errorCorrectionLevel', strongestLevel(text) ?? baseOpts.errorCorrectionLevel)
+    } else if (centerKind !== 'none' && kind === 'none') {
+      update('errorCorrectionLevel', levelBeforeCenter.current)
+    }
+    setCenterKind(kind)
+    setCenterError(null)
+  }
+
+  const onCenterFile = async (file: File | undefined) => {
+    // The newest choice wins, however long an earlier image takes to load.
+    const request = ++imageRequest.current
+    setCenterError(null)
+    setCenterImage(null)
+    if (!file) return
+    try {
+      const image = await loadCenterImage(file)
+      if (request === imageRequest.current) setCenterImage(image)
+    } catch (e) {
+      if (request === imageRequest.current) setCenterError((e as Error).message)
+    }
+  }
 
   const onDownloadPng = async () => {
     try {
@@ -148,6 +201,55 @@ export default function EncodePanel() {
               onChange={(e) => update('color', { ...opts.color, light: e.target.value })}
             />
           </label>
+        </fieldset>
+
+        <fieldset className="options">
+          <legend>Center</legend>
+          <label>
+            Show in the middle
+            <select value={centerKind} onChange={(e) => onCenterKind(e.target.value as CenterKind)}>
+              <option value="none">Nothing</option>
+              <option value="image">Image</option>
+              <option value="text">Text</option>
+            </select>
+          </label>
+          {centerKind !== 'none' && (
+            <>
+              <label>
+                Center size
+                <select value={centerSize} onChange={(e) => setCenterSize(e.target.value as CenterSize)}>
+                  <option value="small">Small</option>
+                  <option value="medium">Medium</option>
+                  <option value="large">Large</option>
+                </select>
+              </label>
+              {centerKind === 'image' ? (
+                <label className="options-wide">
+                  Image file
+                  <input type="file" accept="image/*" onChange={(e) => onCenterFile(e.target.files?.[0])} />
+                </label>
+              ) : (
+                <label className="options-wide">
+                  Center text
+                  <input
+                    type="text"
+                    value={centerText}
+                    maxLength={30}
+                    placeholder="A short name or word"
+                    onChange={(e) => setCenterText(e.target.value)}
+                  />
+                </label>
+              )}
+              {centerError && (
+                <p className="error options-wide" role="alert">
+                  {centerError}
+                </p>
+              )}
+              <p className="options-hint options-wide">
+                The center covers part of the code. Higher error correction leaves room for a larger one.
+              </p>
+            </>
+          )}
         </fieldset>
       </div>
 
