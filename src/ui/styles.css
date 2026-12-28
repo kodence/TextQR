@@ -205,7 +205,8 @@ textarea {
 }
 
 .options select,
-.options input[type="number"] {
+.options input[type="number"],
+.options input[type="text"] {
   font: inherit;
   padding: 0.35rem 0.5rem;
   border: 1px solid var(--border);
@@ -221,6 +222,21 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg);
+}
+
+.options input[type="file"] {
+  font: inherit;
+  max-width: 100%;
+}
+
+.options-wide {
+  grid-column: 1 / -1;
+}
+
+.options-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .encode-output {

@@ -77,3 +77,38 @@ describe('capacity line', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Download PNG' }).disabled).toBe(true)
   })
 })
+
+describe('center', () => {
+  it('shows the typed text at the strongest error correction, and undoes both on removal', async () => {
+    const { user, box: level } = await setup(/error correction/i)
+    const show = screen.getByLabelText('Show in the middle')
+    await user.selectOptions(show, 'text')
+    expect(level.value).toBe('H')
+    await user.type(screen.getByLabelText('Center text'), 'ACME')
+    await vi.waitFor(() =>
+      expect(lastOptions()).toMatchObject({
+        errorCorrectionLevel: 'H',
+        center: { kind: 'text', text: 'ACME', size: 'large' },
+      }),
+    )
+    await user.selectOptions(show, 'none')
+    expect(level.value).toBe('M')
+    await vi.waitFor(() => expect(lastOptions()).not.toHaveProperty('center'))
+  })
+
+  it('picks a level that still holds long text', async () => {
+    const { user, box: level } = await setup(/error correction/i)
+    await user.click(screen.getByLabelText('Text'))
+    await user.paste('a'.repeat(1500))
+    await user.selectOptions(screen.getByLabelText('Show in the middle'), 'image')
+    expect(level.value).toBe('Q')
+  })
+
+  it('reports a file that is not a readable image', async () => {
+    const { user } = await setup(/size/i)
+    await user.selectOptions(screen.getByLabelText('Show in the middle'), 'image')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }))
+    await user.upload(screen.getByLabelText('Image file'), new File(['x'], 'bad.png', { type: 'image/png' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not read that image/i)
+  })
+})
